@@ -1,0 +1,219 @@
+# Render Blueprint Configuration for Agentic AI Ops System
+# This file defines the complete infrastructure for deploying to Render.com
+
+services:
+  # Main FastAPI Web Service
+  - type: web
+    name: agentic-ai-ops
+    env: python
+    region: oregon
+    plan: starter
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: bash render-start.sh
+    healthCheckPath: /health
+    envVars:
+      # Python Configuration
+      - key: PYTHON_VERSION
+        value: 3.11
+      
+      # Application Configuration
+      - key: ENVIRONMENT
+        value: production
+      
+      - key: DEBUG
+        value: false
+      
+      # API Configuration
+      - key: API_HOST
+        value: 0.0.0.0
+      
+      - key: API_PORT
+        value: 10000
+      
+      - key: API_KEY_ENABLED
+        value: true
+      
+      - key: API_KEYS
+        generateValue: true
+        sync: false
+      
+      # OpenAI Configuration
+      - key: OPENAI_API_KEY
+        sync: false
+      
+      - key: OPENAI_MODEL
+        value: gpt-4-turbo-preview
+      
+      - key: OPENAI_TEMPERATURE
+        value: 0.7
+      
+      - key: OPENAI_MAX_TOKENS
+        value: 2000
+      
+      # Database Configuration (from PostgreSQL service)
+      - key: DB_HOST
+        fromDatabase:
+          name: agentic-ai-ops-db
+          property: host
+      
+      - key: DB_PORT
+        fromDatabase:
+          name: agentic-ai-ops-db
+          property: port
+      
+      - key: DB_NAME
+        fromDatabase:
+          name: agentic-ai-ops-db
+          property: database
+      
+      - key: DB_USERNAME
+        fromDatabase:
+          name: agentic-ai-ops-db
+          property: user
+      
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: agentic-ai-ops-db
+          property: password
+      
+      # Redis Configuration (from Redis service)
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: agentic-ai-ops-redis
+          property: connectionString
+      
+      # ServiceNow Configuration
+      - key: SERVICENOW_INSTANCE_URL
+        sync: false
+      
+      - key: SERVICENOW_USERNAME
+        sync: false
+      
+      - key: SERVICENOW_PASSWORD
+        sync: false
+      
+      - key: SERVICENOW_ASSIGNMENT_GROUP
+        value: IT Operations
+      
+      # Splunk Configuration
+      - key: SPLUNK_HOST
+        sync: false
+      
+      - key: SPLUNK_PORT
+        value: 8089
+      
+      - key: SPLUNK_USERNAME
+        sync: false
+      
+      - key: SPLUNK_PASSWORD
+        sync: false
+      
+      - key: SPLUNK_SCHEME
+        value: https
+      
+      # Email Configuration
+      - key: SMTP_SERVER
+        sync: false
+      
+      - key: SMTP_PORT
+        value: 587
+      
+      - key: EMAIL_USERNAME
+        sync: false
+      
+      - key: EMAIL_PASSWORD
+        sync: false
+      
+      - key: EMAIL_FROM
+        sync: false
+      
+      # Monitoring Configuration
+      - key: MONITOR_INTERVAL
+        value: 60
+      
+      - key: ANOMALY_THRESHOLD
+        value: 2.0
+      
+      # Remediation Configuration
+      - key: REMEDIATION_ENABLED
+        value: true
+      
+      - key: REQUIRE_APPROVAL_CRITICAL
+        value: true
+      
+      - key: REQUIRE_APPROVAL_HIGH
+        value: false
+      
+      # Learning Configuration
+      - key: LEARNING_ENABLED
+        value: true
+      
+      - key: VECTOR_DB_PATH
+        value: /opt/render/project/data/vector_db
+      
+      # Logging Configuration
+      - key: LOG_LEVEL
+        value: INFO
+      
+      - key: LOG_FILE
+        value: /opt/render/project/logs/agentic_ops.log
+    
+    # Auto-deploy settings
+    autoDeploy: true
+    
+    # Disk for persistent storage
+    disk:
+      name: agentic-ai-ops-data
+      mountPath: /opt/render/project/data
+      sizeGB: 1
+    
+    # Health check configuration
+    healthCheck:
+      path: /health
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      successThreshold: 1
+      failureThreshold: 3
+
+  # PostgreSQL Database
+  - type: pserv
+    name: agentic-ai-ops-db
+    env: docker
+    region: oregon
+    plan: starter
+    dockerfilePath: ./Dockerfile.postgres
+    disk:
+      name: postgres-data
+      mountPath: /var/lib/postgresql/data
+      sizeGB: 10
+    envVars:
+      - key: POSTGRES_DB
+        value: agentic_ops
+      
+      - key: POSTGRES_USER
+        value: agentic_ops_user
+      
+      - key: POSTGRES_PASSWORD
+        generateValue: true
+
+databases:
+  # PostgreSQL Database
+  - name: agentic-ai-ops-db
+    databaseName: agentic_ops
+    user: agentic_ops_user
+    plan: starter
+    region: oregon
+    ipAllowList: []
+
+# Redis for Caching and Session Management
+- type: redis
+  name: agentic-ai-ops-redis
+  region: oregon
+  plan: starter
+  maxmemoryPolicy: allkeys-lru
+  ipAllowList: []
+
+# Made with Bob
